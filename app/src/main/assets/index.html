@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>NoCode Studio — Локальный конструктор</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
+body{background:#0d1117;color:#e6edf3;padding:14px;line-height:1.4}
+.top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #30363d;padding-bottom:10px;margin-bottom:14px}
+.badge{background:#1f6feb;color:#fff;font-size:11px;padding:3px 8px;border-radius:12px}
+.card{background:#161b22;border:1px solid #30363d;border-radius:12px;padding:14px;margin-bottom:12px}
+h2{font-size:16px;margin-bottom:10px;color:#58a6ff}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.btn{background:#21262d;color:#c9d1d9;border:1px solid #30363d;padding:10px 8px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;text-align:center}
+.btn.active,.btn.primary{background:#238636;border-color:#2ea043;color:#fff}
+.btn.blue{background:#1f6feb;border-color:#388bfd;color:#fff;width:100%;margin-top:8px}
+input,select{width:100%;background:#0d1117;border:1px solid #30363d;color:#fff;padding:9px;border-radius:8px;margin-top:6px;font-size:13px}
+.block{border-left:4px solid #f0883e;background:#1c2128;padding:10px;border-radius:6px;margin:8px 0;font-size:13px}
+.block.else{border-left-color:#a371f7}
+.preview{background:#010409;border:1px dashed #30363d;border-radius:8px;padding:10px;min-height:90px;font-size:13px}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);padding:20px;align-items:center;justify-content:center;z-index:99}
+.modal.open{display:flex}
+.modal-box{background:#161b22;border:1px solid #30363d;border-radius:14px;padding:18px;max-width:400px;width:100%}
+</style>
+</head>
+<body>
+<div class="top">
+  <div><b>NoCode Studio</b> <span style="color:#8b949e;font-size:12px">100% локально</span></div>
+  <span class="badge" id="devBadge">Устройство...</span>
+</div>
+
+<div class="card">
+  <h2>1. Что создаём?</h2>
+  <div class="grid">
+    <div class="btn active" onclick="setMode('site',this)">🌐 Сайт</div>
+    <div class="btn" onclick="setMode('app',this)">📱 Приложение</div>
+    <div class="btn" onclick="setMode('bot',this)">🤖 TG-Бот</div>
+  </div>
+  <input id="projName" value="Мой проект" placeholder="Название проекта">
+  <div id="botBox" style="display:none">
+    <input id="botToken" type="password" placeholder="Токен бота (хранится только в файле)">
+  </div>
+</div>
+
+<div class="card">
+  <h2>2. Логика (Если / Иначе)</h2>
+  <div class="block">
+    <b>КОГДА</b> пользователь отправляет / вводит:
+    <input id="condVal" value="привет" placeholder="Текст или команда (напр. /start)">
+  </div>
+  <div class="block">
+    <b>ТО (Если совпало)</b> ответить / показать:
+    <input id="thenVal" value="Добро пожаловать в наш сервис!">
+  </div>
+  <div class="block else">
+    <b>ИНАЧЕ (Если другое)</b> ответить / показать:
+    <input id="elseVal" value="Команда не распознана. Напишите: привет">
+  </div>
+</div>
+
+<div class="card">
+  <h2>3. Живой тест</h2>
+  <div class="preview" id="testOut">Нажмите «Проверить» или введите текст ниже...</div>
+  <input id="testIn" value="привет" placeholder="Тестовый ввод...">
+  <button class="btn primary" style="width:100%;margin-top:8px" onclick="runTest()">▶ Запустить тест</button>
+  <button class="btn blue" onclick="openConfirm()">⬇ Собрать и скачать код</button>
+</div>
+
+<div class="modal" id="confirmModal">
+  <div class="modal-box">
+    <h2>Подтверждение устройства</h2>
+    <p id="confirmText" style="font-size:13px;color:#8b949e;margin:10px 0"></p>
+    <button class="btn primary" style="width:100%;margin-bottom:8px" onclick="downloadProject()">✅ Да, подтверждаю и скачиваю</button>
+    <button class="btn" style="width:100%" onclick="toggleDevice()">🔄 Изменить устройство</button>
+  </div>
+</div>
+<script>
+let mode='site',isMobile=/Android|iPhone|iPad/i.test(navigator.userAgent);
+function updateDev(){
+  document.getElementById('devBadge').textContent=isMobile?'📱 Телефон':'💻 ПК';
+  document.getElementById('confirmText').textContent='Выбранное устройство: '+(isMobile?'Телефон (Android/iOS)':'Компьютер (ПК)')+'. Файл будет сохранен локально в Загрузки.';
+}
+updateDev();
+function toggleDevice(){isMobile=!isMobile;updateDev();}
+function setMode(m,el){
+  mode=m;
+  document.querySelectorAll('.grid .btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('botBox').style.display=m==='bot'?'block':'none';
+}
+function runTest(){
+  const c=document.getElementById('condVal').value.trim().toLowerCase();
+  const t=document.getElementById('thenVal').value;
+  const e=document.getElementById('elseVal').value;
+  const u=document.getElementById('testIn').value.trim().toLowerCase();
+  document.getElementById('testOut').innerHTML='<b>Ответ:</b> '+(u===c?t:e);
+}
+function openConfirm(){updateDev();document.getElementById('confirmModal').classList.add('open');}
+function downloadProject(){
+  document.getElementById('confirmModal').classList.remove('open');
+  const name=document.getElementById('projName').value||'project';
+  const c=document.getElementById('condVal').value;
+  const t=document.getElementById('thenVal').value;
+  const e=document.getElementById('elseVal').value;
+  const tok=document.getElementById('botToken').value||'YOUR_TOKEN';
+  let file='index.html',code='';
+  if(mode==='bot'){
+    file='bot.py';
+    code=`import telebot\nbot=telebot.TeleBot("${tok}")\n@bot.message_handler(func=lambda m:True)\ndef h(m):\n bot.reply_to(m,"${t}" if m.text=="${c}" else "${e}")\nbot.polling()`;
+  }else{
+    code=`<!doctype html><meta charset=utf-8><title>${name}</title><input id=i><button onclick="o.innerText=i.value=='${c}'?'${t}':'${e}'">OK</button><div id=o></div>`;
+  }
+  if(window.AndroidBridge){window.AndroidBridge.saveFile(file,code);}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([code]));a.download=file;a.click();}
+}
+</script>
+</body>
+</html>
+
